@@ -52,11 +52,12 @@ posts without leaving the window.
   names in navigation headers; Retry and Open original actions for failed images.
 - **Recent posts** — while the composer is empty it lists your last 50 CrossPost
   sends from the signed-in accounts, with each network's reply, repost, and like
-  counts, read from your own recent posts when the list appears, on Refresh All, and
-  twice in the two minutes after a send. Click a network's counts to open that copy's
-  thread in its column. The history is plain JSON (`sent-history.json`) in the app's
-  Application Support folder. If that file can't be read, **Start New History** keeps
-  it under a new name and starts a fresh one.
+  counts, read from your own recent posts when the list appears, every minute while
+  it is visible, on Refresh All, and twice in the two minutes after a send. Click a
+  network's counts to open that copy's thread in its column. The history is plain
+  JSON (`sent-history.json`) in the app's Application Support folder. If that file
+  can't be read, **Start New History** keeps it under a new name and starts a fresh
+  one.
 - **Active draft recovery** — text, images, alt text, audiences, destinations, and partial
   thread progress are saved locally across quits.
 - **Automatic updates** via [Sparkle](https://sparkle-project.org), from this repo's

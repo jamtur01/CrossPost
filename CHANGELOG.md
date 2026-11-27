@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Recent Posts** refreshes reply, repost, and like counts every minute while
+  the list is visible.
+
 ## [0.6.0] - 2026-11-01
 
 ### Added

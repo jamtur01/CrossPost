@@ -1,7 +1,7 @@
 import Foundation
 
 /// The composer's "Recent Posts": what CrossPost sent, and how each network's copy
-/// is doing, read from that account's own recent posts on demand (never polled).
+/// is doing, read from that account's own recent posts while the section is visible.
 @MainActor
 @Observable
 final class SentHistoryModel {
@@ -42,8 +42,11 @@ final class SentHistoryModel {
         }
     }
 
-    /// Waits out a follow-up refresh's delay; throws when the follow-up is cancelled.
+    /// Waits out a scheduled refresh's delay; throws when it is cancelled.
     typealias Sleep = @MainActor (Duration) async throws -> Void
+
+    /// How often visible engagement counts are re-read.
+    static let refreshInterval: Duration = .seconds(60)
 
     /// How long after a send lands its counts are re-read on their own: soon, when the
     /// network usually lists it, and again just after the visibility grace ends.
@@ -60,7 +63,7 @@ final class SentHistoryModel {
 
     /// `account` gives a network's signed-in account key (the Bluesky DID, empty until a
     /// session has learned it), or nil when it has none.
-    /// `now` and `sleep` time the follow-up refreshes after a send.
+    /// `now` and `sleep` time scheduled refreshes.
     init(store: SentHistoryStore,
          account: @escaping @MainActor (PostTarget) -> String?,
          makeService: @escaping MentionDirectory.MakeService,
@@ -146,6 +149,21 @@ final class SentHistoryModel {
                 guard !Task.isCancelled else { return }
                 recent[target] = result
             }
+        }
+    }
+
+    /// Keeps engagement counts current while Recent Posts is visible. The view's
+    /// task owns this loop, so hiding the section cancels it.
+    func refreshPeriodically() async {
+        let sleep = sleep
+        while !Task.isCancelled {
+            do {
+                try await sleep(Self.refreshInterval)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            refresh()
         }
     }
 

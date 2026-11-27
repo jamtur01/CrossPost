@@ -52,6 +52,36 @@ final class SentHistoryModelTests: XCTestCase {
         XCTAssertEqual(sleeps.count, 2)
     }
 
+    func testVisibleHistoryRefreshesEveryMinuteUntilCancelled() async throws {
+        let store = SentHistoryStore(url: TestFactory.tempFile("sent-history.json"))
+        try store.record(sent)
+        clock = landed.addingTimeInterval(1000)
+        let gate = TestGate()
+        let model = SentHistoryModel(
+            store: store,
+            account: { $0 == .mastodon ? "me" : nil },
+            makeService: { [unowned self] _ in
+                fetches += 1
+                return fake
+            },
+            now: { [unowned self] in clock },
+            sleep: { [unowned self] duration in
+                sleeps.append(duration)
+                if sleeps.count > 1 {
+                    await gate.wait()
+                }
+            }
+        )
+
+        let task = Task { await model.refreshPeriodically() }
+        await waitUntil { self.fetches == 1 && gate.arrivals == 1 }
+        task.cancel()
+        gate.open()
+        await task.value
+
+        XCTAssertEqual(sleeps, [.seconds(60), .seconds(60)])
+    }
+
     /// Before any session has stored the Bluesky DID, the history can't tell which
     /// Bluesky copies are yours; fetching your own profile learns it, and a copy still
     /// in its grace gets its follow-up refresh.

@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 
 /// The composer's idle-state list of posts CrossPost sent, with each network's
-/// reply, repost, and like counts. Counts load when the section appears and on
-/// Refresh All; a network's counts open that copy's thread in its own column. Only
-/// the signed-in accounts' sends are listed, re-read when credentials change.
+/// reply, repost, and like counts. Counts load when the section appears, refresh
+/// while it remains visible, and reload on Refresh All; a network's counts open that
+/// copy's thread in its own column. Only signed-in accounts' sends are listed.
 struct RecentPostsSection: View {
     let history: SentHistoryModel
 
@@ -30,6 +30,7 @@ struct RecentPostsSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 10)
         .onAppear { history.refresh() }
+        .task { await history.refreshPeriodically() }
         .onReceive(NotificationCenter.default.publisher(for: .refreshAllFeeds)) { _ in
             history.refresh()
         }
