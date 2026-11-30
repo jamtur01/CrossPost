@@ -7,7 +7,39 @@ on:
   workflow_call:
 
 jobs:
+  duplication:
+    name: Swift duplication
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      PMD_VERSION: "7.30.0"
+      PMD_SHA256: "14fbf34dbcb51e895e27c33898cd6d7e9d028b1cc22ae23a5e8b100f7538446e"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned PMD
+        run: |
+          set -euo pipefail
+          archive="pmd-dist-${PMD_VERSION}-bin.zip"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 \
+            "https://github.com/pmd/pmd/releases/download/pmd_releases/${PMD_VERSION}/${archive}" -o "$archive"
+          echo "${PMD_SHA256}  ${archive}" | sha256sum --check
+          unzip -q "$archive"
+          echo "$RUNNER_TEMP/pmd-bin-${PMD_VERSION}/bin" >> "$GITHUB_PATH"
+
+      - name: Check Swift sources and scripts
+        run: pmd cpd --language swift --no-skip-blocks --minimum-tokens 50 --dir Sources,scripts
+
+      - name: Check Swift tests
+        run: pmd cpd --language swift --no-skip-blocks --minimum-tokens 100 --dir Tests
+
   build-test:
+    needs: duplication
     runs-on: xcode-27
     # codesign has a history of hanging on this project; match the release
     # job's ceiling instead of letting a wedged run burn the 6h default.

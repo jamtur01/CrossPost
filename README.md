@@ -196,7 +196,8 @@ xcodebuild test -project CrossPost.xcodeproj -scheme CrossPost -destination 'pla
 ## Continuous integration & releases
 
 **CI** (`.github/workflows/ci.yml`, which calls `test.yml`) lints, builds, and runs
-the tests on every push to `main` and on pull requests.
+the tests on every push to `main` and on pull requests. PMD checks Swift duplication
+before the macOS build, with a 50-token minimum for sources and scripts and 100 for tests.
 
 **Releases** (`.github/workflows/release.yml`) trigger on `v*` tags: they build an
 Apple Silicon Release bundle, stamp its version from the tag, **code-sign it with a
