@@ -41,19 +41,7 @@ struct ReplySheet: View {
                 CharacterCounter(count: model.count, limit: model.limit)
             }
 
-            if let issues = model.blockedIssues, !issues.isEmpty {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
-                        Text(validationMessage(issue) { _ in "Reply" })
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-                }
-            }
-
-            if let error = model.errorMessage {
-                Text(error).font(.caption).foregroundStyle(.red)
-            }
+            validationFeedback(issues: model.blockedIssues, error: model.errorMessage) { _ in "Reply" }
 
             SheetFooter(
                 sending: model.isSending, sent: model.didPost,

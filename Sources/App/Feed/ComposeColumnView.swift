@@ -251,18 +251,7 @@ struct ComposeColumnView: View {
                 .font(.caption)
             }
         }
-        if let issues = model.blockedIssues, !issues.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
-                    Text(validationMessage(issue) { "Post \($0 + 1)" })
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-            }
-        }
-        if let error = model.errorMessage {
-            Text(error).font(.caption).foregroundStyle(.red)
-        }
+        validationFeedback(issues: model.blockedIssues, error: model.errorMessage) { "Post \($0 + 1)" }
     }
 
     private func targetPill(_ target: PostTarget, selected: Bool, locked: Bool = false,

@@ -84,10 +84,29 @@ func submitSheet(isSending: Binding<Bool>, sent: Binding<Bool>, errorMessage: Bi
     }
 }
 
-/// User-facing description of a validation issue. `subject` names the offending
-/// post for the surface's context: the compose thread labels by index
-/// ("Post 2"), a reply sheet just says "Reply".
-func validationMessage(_ issue: ValidationIssue, subject: (_ postIndex: Int) -> String) -> String {
+/// Publishing feedback with a subject label supplied by the composer or reply.
+@MainActor
+@ViewBuilder
+func validationFeedback(
+    issues: [ValidationIssue]?,
+    error: String?,
+    subject: @escaping (_ postIndex: Int) -> String
+) -> some View {
+    if let issues, !issues.isEmpty {
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
+                Text(validationMessage(issue, subject: subject))
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+    if let error {
+        Text(error).font(.caption).foregroundStyle(.red)
+    }
+}
+
+private func validationMessage(_ issue: ValidationIssue, subject: (_ postIndex: Int) -> String) -> String {
     switch issue {
     case let .empty(postIndex):
         "\(subject(postIndex)) is empty."
