@@ -300,6 +300,40 @@ extension View {
     }
 }
 
+/// Keep the menu secondary and aligned with the column title above it.
+@MainActor
+func columnSubtitleMenu(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    Menu(content: content) {
+        HStack(spacing: 3) {
+            Text(title).lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+        }
+        .font(Theme.columnSubtitle)
+        .foregroundStyle(.secondary)
+        .contentShape(Rectangle())
+    }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+}
+
+/// The ellipsis menu in a column header, with the same hit target as its buttons.
+@MainActor
+func columnOverflowMenu(@ViewBuilder content: () -> some View) -> some View {
+    Menu(content: content) {
+        Image(systemName: "ellipsis")
+            .font(.system(size: 13, weight: .medium))
+            .frame(width: 28, height: 28)
+            .contentShape(Rectangle())
+    }
+    .menuStyle(.borderlessButton)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .foregroundStyle(.secondary)
+}
+
 /// The trailing state row inside a loading list: a spinner while loading, a
 /// retryable error when a load failed (below any rows already shown, for a list
 /// that pages), or an empty-state once loaded and still empty. Shared by the

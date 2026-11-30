@@ -97,7 +97,7 @@ struct ComposeColumnView: View {
         @Bindable var model = model
         let targets = PostTarget.allCases.filter { model.selectedTargets.contains($0) }
         let title = model.previewTarget.map { "Previewing \($0.displayName)" } ?? "Editing"
-        return Menu {
+        return columnSubtitleMenu(title) {
             Picker("Show", selection: $model.previewTarget) {
                 Text("Edit Draft").tag(PostTarget?.none)
                 ForEach(targets) { target in
@@ -106,21 +106,7 @@ struct ComposeColumnView: View {
             }
             .pickerStyle(.inline)
             .labelsHidden()
-        } label: {
-            HStack(spacing: 3) {
-                Text(title).lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
-            }
-            .font(Theme.columnSubtitle)
-            .foregroundStyle(.secondary)
-            .contentShape(Rectangle())
         }
-        // Plain-styled like the feed headers' menu, so it reads as the title's subtitle.
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
         .disabled(targets.isEmpty)
         .accessibilityLabel("Showing: \(title)")
         .accessibilityHint("Choose the draft or the text a network will receive")
@@ -130,19 +116,10 @@ struct ComposeColumnView: View {
     /// Draft actions, in the same overflow style as the feed column headers so the
     /// header fits the composer's minimum width.
     private func draftMenu(_ model: ComposeModel) -> some View {
-        Menu {
+        columnOverflowMenu {
             Button("New Draft…") { confirmingNewDraft = true }
                 .disabled(model.isPosting)
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .foregroundStyle(.secondary)
         .accessibilityLabel("Draft actions")
         .help("Draft actions")
     }

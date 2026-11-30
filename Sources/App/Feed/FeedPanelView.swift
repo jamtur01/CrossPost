@@ -152,7 +152,7 @@ struct FeedPanelView: View {
     }
 
     private var feedKindMenu: some View {
-        Menu {
+        columnSubtitleMenu(model.kind.title) {
             ForEach(FeedKind.allCases) { kind in
                 Button {
                     model.switchTo(kind)
@@ -166,23 +166,7 @@ struct FeedPanelView: View {
                 .accessibilityLabel(feedMenuAccessibilityLabel(for: kind))
                 .accessibilityAddTraits(kind == model.kind ? .isSelected : [])
             }
-        } label: {
-            HStack(spacing: 3) {
-                Text(model.kind.title)
-                    .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
-            }
-            .font(Theme.columnSubtitle)
-            .foregroundStyle(.secondary)
-            .contentShape(Rectangle())
         }
-        // A plain-styled menu so the label keeps the subtitle's color and aligns with
-        // the title; the borderless style tints it primary and insets it.
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
         .accessibilityLabel(feedTitleAccessibilityLabel)
         .accessibilityHint("Choose a feed")
         .help("Switch feed")
@@ -240,7 +224,7 @@ struct FeedPanelView: View {
     }
 
     private var overflowMenu: some View {
-        Menu {
+        columnOverflowMenu {
             Button {
                 pushRoute(.saved(.bookmarks))
             } label: {
@@ -262,16 +246,7 @@ struct FeedPanelView: View {
             } label: {
                 Label("Refresh", systemImage: "arrow.clockwise")
             }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .foregroundStyle(.secondary)
         .accessibilityLabel("More feed actions")
         .help("More feed actions")
     }
