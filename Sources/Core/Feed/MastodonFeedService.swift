@@ -10,6 +10,10 @@ extension PagedResult {
 }
 
 struct MastodonFeedService: FeedService {
+    private enum StatusAction {
+        case like, repost, bookmark, pin
+    }
+
     let client: TootClient
     let dmThreads = MastodonDMThreads()
     private let quoteSupport = QuoteSupportCache()
@@ -56,25 +60,36 @@ struct MastodonFeedService: FeedService {
     }
 
     func setLiked(_ liked: Bool, on post: FeedPost) async throws -> FeedPost {
-        try await toggle(liked, post, \.isLiked, \.favourited,
-                         enable: client.favouritePost(id:), disable: client.unfavouritePost(id:))
+        try await toggle(.like, to: liked, on: post)
     }
 
     func setReposted(_ reposted: Bool, on post: FeedPost) async throws -> FeedPost {
-        try await toggle(reposted, post, \.isReposted, \.reposted,
-                         enable: client.boostPost(id:), disable: client.unboostPost(id:))
+        try await toggle(.repost, to: reposted, on: post)
     }
 
     /// Turns a per-status flag on or off, then takes the server's resulting state, or
     /// the requested one when the response leaves it out.
-    private func toggle(
-        _ value: Bool, _ post: FeedPost, _ flag: WritableKeyPath<FeedPost, Bool>, _ state: KeyPath<Post, Bool?>,
-        enable: (String) async throws -> Post, disable: (String) async throws -> Post
-    ) async throws -> FeedPost {
+    private func toggle(_ action: StatusAction, to value: Bool, on post: FeedPost) async throws -> FeedPost {
         guard case let .mastodon(id) = post.nativeRef else { throw FeedError.wrongPlatform }
-        let updated = value ? try await enable(id) : try await disable(id)
+        let fields: (local: WritableKeyPath<FeedPost, Bool>, server: KeyPath<Post, Bool?>)
+        let requests: (enable: (String) async throws -> Post, disable: (String) async throws -> Post)
+        switch action {
+        case .like:
+            fields = (\.isLiked, \.favourited)
+            requests = (client.favouritePost, client.unfavouritePost)
+        case .repost:
+            fields = (\.isReposted, \.reposted)
+            requests = (client.boostPost, client.unboostPost)
+        case .bookmark:
+            fields = (\.isBookmarked, \.bookmarked)
+            requests = (client.bookmarkPost, client.unbookmarkPost)
+        case .pin:
+            fields = (\.isPinned, \.pinned)
+            requests = (client.pinPost, client.unpinPost)
+        }
+        let updated = value ? try await requests.enable(id) : try await requests.disable(id)
         var copy = post
-        copy[keyPath: flag] = updated[keyPath: state] ?? value
+        copy[keyPath: fields.local] = updated[keyPath: fields.server] ?? value
         return copy
     }
 
@@ -245,13 +260,11 @@ struct MastodonFeedService: FeedService {
     }
 
     func setBookmarked(_ bookmarked: Bool, on post: FeedPost) async throws -> FeedPost {
-        try await toggle(bookmarked, post, \.isBookmarked, \.bookmarked,
-                         enable: client.bookmarkPost(id:), disable: client.unbookmarkPost(id:))
+        try await toggle(.bookmark, to: bookmarked, on: post)
     }
 
     func setPinned(_ pinned: Bool, on post: FeedPost) async throws -> FeedPost {
-        try await toggle(pinned, post, \.isPinned, \.pinned,
-                         enable: client.pinPost(id:), disable: client.unpinPost(id:))
+        try await toggle(.pin, to: pinned, on: post)
     }
 
     func likedBy(_ post: FeedPost) async throws -> [Profile] {
