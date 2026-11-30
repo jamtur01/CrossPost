@@ -11,6 +11,12 @@ protocol ThreadPublisher: Sendable {
     func resumeRefs(from ref: NativeRef) -> (root: Ref, parent: Ref)?
 }
 
+extension Poster where Self: ThreadPublisher {
+    func post(thread: [DraftPost], continuingFrom ref: NativeRef?) async throws -> [PostedItem] {
+        try await runThread(thread, using: self, continuingFrom: ref)
+    }
+}
+
 /// Runs a thread sequentially: the first post sets the root; each subsequent post
 /// replies to the previous (parent) while keeping the original root. When
 /// `continuingFrom` is given, the drafts continue an already-landed post: its ref

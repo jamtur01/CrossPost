@@ -14,10 +14,6 @@ struct BlueskyPoster: Poster, ThreadPublisher {
         self.handle = handle
     }
 
-    func post(thread: [DraftPost], continuingFrom ref: NativeRef?) async throws -> [PostedItem] {
-        try await runThread(thread, using: self, continuingFrom: ref)
-    }
-
     func resumeRefs(from ref: NativeRef) -> (root: Ref, parent: Ref)? {
         Self.resumeRefs(from: ref)
     }

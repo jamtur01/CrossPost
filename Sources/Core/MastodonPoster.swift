@@ -13,10 +13,6 @@ struct MastodonPoster: Poster, ThreadPublisher {
         self.client = client
     }
 
-    func post(thread: [DraftPost], continuingFrom ref: NativeRef?) async throws -> [PostedItem] {
-        try await runThread(thread, using: self, continuingFrom: ref)
-    }
-
     /// Mastodon threads by parent chain only, so root and parent are both the status id.
     func resumeRefs(from ref: NativeRef) -> (root: String, parent: String)? {
         guard case let .mastodon(statusID) = ref else { return nil }
