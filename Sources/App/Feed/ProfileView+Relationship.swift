@@ -157,8 +157,10 @@ extension ProfileView {
             guard relationshipGeneration == generation else { return }
             switch action {
             case .follow: await toggleFollow(generation: generation)
-            case .mute: await toggleMute(generation: generation)
-            case .block: await toggleBlock(generation: generation)
+            case .mute:
+                await toggleRelationship(\.isMuting, generation: generation, set: panel.setMuted)
+            case .block:
+                await toggleRelationship(\.isBlocking, generation: generation, set: panel.setBlocked)
             }
         }
     }
@@ -216,52 +218,26 @@ extension ProfileView {
         finishRelationshipAction(generation: generation)
     }
 
-    private func toggleMute(generation: UInt) async {
-        guard var relationship = partialLoad.relationship else { return }
-        let target = !relationship.isMuting
-        let previous = relationship
-        relationship.isMuting = target
+    private func toggleRelationship(
+        _ flag: WritableKeyPath<AccountRelationship, Bool>,
+        generation: UInt,
+        set: @MainActor (Bool, String, AccountRelationship) async throws -> AccountRelationship
+    ) async {
+        guard let previous = partialLoad.relationship else { return }
+        let target = !previous[keyPath: flag]
+        var relationship = previous
+        relationship[keyPath: flag] = target
         partialLoad.relationship = relationship
         do {
-            let updated = try await panel.setMuted(
-                target,
-                for: accountID,
-                current: previous
-            )
+            let updated = try await set(target, accountID, previous)
             guard relationshipGeneration == generation else { return }
             partialLoad.relationship = updated
-        } catch is CancellationError {
-            guard relationshipGeneration == generation else { return }
-            partialLoad.relationship = previous
         } catch {
             guard relationshipGeneration == generation else { return }
             partialLoad.relationship = previous
-            panel.reportError(error.userMessage)
-        }
-        finishRelationshipAction(generation: generation)
-    }
-
-    private func toggleBlock(generation: UInt) async {
-        guard var relationship = partialLoad.relationship else { return }
-        let target = !relationship.isBlocking
-        let previous = relationship
-        relationship.isBlocking = target
-        partialLoad.relationship = relationship
-        do {
-            let updated = try await panel.setBlocked(
-                target,
-                for: accountID,
-                current: previous
-            )
-            guard relationshipGeneration == generation else { return }
-            partialLoad.relationship = updated
-        } catch is CancellationError {
-            guard relationshipGeneration == generation else { return }
-            partialLoad.relationship = previous
-        } catch {
-            guard relationshipGeneration == generation else { return }
-            partialLoad.relationship = previous
-            panel.reportError(error.userMessage)
+            if !(error is CancellationError) {
+                panel.reportError(error.userMessage)
+            }
         }
         finishRelationshipAction(generation: generation)
     }
