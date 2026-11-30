@@ -152,13 +152,7 @@ extension FeedPanelView {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(
-            Capsule(style: .continuous)
-                .fill(.regularMaterial)
-                .overlay(Capsule(style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
-        )
-        .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
-        .contentShape(Capsule())
+        .feedOverlaySurface()
         .onTapGesture { model.dismissActionError() }
         .help("Dismiss")
     }

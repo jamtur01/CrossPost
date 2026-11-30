@@ -282,6 +282,22 @@ extension View {
     func barSurface(divider edge: Alignment = .bottom) -> some View {
         background(.bar).overlay(alignment: edge) { Divider() }
     }
+
+    /// The floating surface used by the feed error banner and new-post pill.
+    func feedOverlaySurface(isHovering: Bool = false) -> some View {
+        let capsule = Capsule(style: .continuous)
+        return background(
+            capsule.fill(.regularMaterial)
+                .overlay {
+                    if isHovering {
+                        capsule.fill(Theme.hoverFill)
+                    }
+                }
+                .overlay(capsule.strokeBorder(Theme.hairline, lineWidth: 0.75))
+        )
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
+        .contentShape(Capsule())
+    }
 }
 
 /// Keep the menu secondary and aligned with the column title above it.

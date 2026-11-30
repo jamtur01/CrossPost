@@ -1,5 +1,17 @@
 import SwiftUI
 
+private extension View {
+    func embedCardContent() -> some View {
+        padding(10).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    func embedCardSurface() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.mediaCorner, style: .continuous))
+            .cardSurface(corner: Theme.mediaCorner, fill: Theme.hoverFill)
+    }
+}
+
 /// A link preview card — thumbnail, title, description, and domain. Opens the URL.
 /// On a sensitive post the thumbnail is covered, and never loaded, until the reader
 /// shows the post's media.
@@ -39,12 +51,9 @@ struct LinkCardView: View {
                     }
                 }
                 .multilineTextAlignment(.leading)
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .embedCardContent()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.mediaCorner, style: .continuous))
-            .cardSurface(corner: Theme.mediaCorner, fill: Theme.hoverFill)
+            .embedCardSurface()
         }
         .buttonStyle(.plain)
         .pointerStyle(.link)
@@ -131,12 +140,9 @@ struct QuoteCardView: View {
                     }
                 }
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .embedCardContent()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.mediaCorner, style: .continuous))
-        .cardSurface(corner: Theme.mediaCorner, fill: Theme.hoverFill)
+        .embedCardSurface()
     }
 
     /// The quoted image, or a plain cover while it is sensitive and not yet shown;
