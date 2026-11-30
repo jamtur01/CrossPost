@@ -28,7 +28,7 @@ struct BlueskyFeedService: FeedService {
 
     func loadFeed(_ kind: FeedKind, includeHistory: Bool,
                   onPage: @Sendable ([FeedPost]) async -> Void) async throws -> [FeedPost] {
-        try await pagedHomeFeed(kind, includeHistory: includeHistory, target: 100, onPage: onPage,
+        try await pagedHomeFeed(target: 100, for: kind, includeHistory: includeHistory, onPage: onPage,
                                 mapPost: Self.feedPost(from:)) {
             let output = try await kit.getTimeline(limit: 100, cursor: $0)
             return (output.feed, output.cursor)

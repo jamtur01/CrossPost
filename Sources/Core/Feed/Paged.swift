@@ -33,9 +33,9 @@ func pagedPeople<Item, Cursor>(
 
 /// Publishes each accumulated home page in feed order. Other feeds have their own loaders.
 func pagedHomeFeed<Item, Cursor>(
-    _ kind: FeedKind,
-    includeHistory: Bool,
     target: Int,
+    for kind: FeedKind,
+    includeHistory: Bool,
     onPage: ([FeedPost]) async -> Void,
     mapPost: (Item) -> FeedPost?,
     _ fetch: (Cursor?) async throws -> (items: [Item], cursor: Cursor?)

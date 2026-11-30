@@ -17,7 +17,7 @@ final class PagedTests: XCTestCase {
 
     func testHomeFeedPublishesAccumulatedPostsAndSkipsUnmappableItems() async throws {
         var published: [[String]] = []
-        let result = try await pagedHomeFeed(.home, includeHistory: true, target: 6, onPage: {
+        let result = try await pagedHomeFeed(target: 6, for: .home, includeHistory: true, onPage: {
             published.append($0.map(\.id))
         }, mapPost: { value in
             value > 0 ? TestFactory.feedPost(id: String(value)) : nil

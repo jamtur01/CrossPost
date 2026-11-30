@@ -22,7 +22,7 @@ struct MastodonFeedService: FeedService {
 
     func loadFeed(_ kind: FeedKind, includeHistory: Bool,
                   onPage: @Sendable ([FeedPost]) async -> Void) async throws -> [FeedPost] {
-        try await pagedHomeFeed(kind, includeHistory: includeHistory, target: 80, onPage: onPage,
+        try await pagedHomeFeed(target: 80, for: kind, includeHistory: includeHistory, onPage: onPage,
                                 mapPost: Self.feedPost(from:)) {
             try await client.getTimeline(.home, pageInfo: $0, limit: 40).page
         }
