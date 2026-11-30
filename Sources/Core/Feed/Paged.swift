@@ -30,3 +30,19 @@ func pagedPeople<Item, Cursor>(
 ) async throws -> [Item] {
     try await paged(target: 200, maxPages: 3, fetch)
 }
+
+/// Publishes each accumulated home page in feed order. Other feeds have their own loaders.
+func pagedHomeFeed<Item, Cursor>(
+    _ kind: FeedKind,
+    includeHistory: Bool,
+    target: Int,
+    onPage: ([FeedPost]) async -> Void,
+    mapPost: (Item) -> FeedPost?,
+    _ fetch: (Cursor?) async throws -> (items: [Item], cursor: Cursor?)
+) async throws -> [FeedPost] {
+    guard kind == .home else { return [] }
+    let items = try await paged(target: target, maxPages: includeHistory ? 2 : 1, onPage: { items in
+        await onPage(items.compactMap(mapPost))
+    }, fetch)
+    return items.compactMap(mapPost)
+}

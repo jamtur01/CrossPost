@@ -28,17 +28,10 @@ struct BlueskyFeedService: FeedService {
 
     func loadFeed(_ kind: FeedKind, includeHistory: Bool,
                   onPage: @Sendable ([FeedPost]) async -> Void) async throws -> [FeedPost] {
-        switch kind {
-        case .home:
-            let feed = try await paged(target: 100, maxPages: includeHistory ? 2 : 1, onPage: { feed in
-                await onPage(feed.compactMap { Self.feedPost(from: $0) })
-            }, {
-                let output = try await kit.getTimeline(limit: 100, cursor: $0)
-                return (output.feed, output.cursor)
-            })
-            return feed.compactMap { Self.feedPost(from: $0) }
-        case .notifications, .messages:
-            return [] // these load through their own methods, not as posts
+        try await pagedHomeFeed(kind, includeHistory: includeHistory, target: 100, onPage: onPage,
+                                mapPost: Self.feedPost(from:)) {
+            let output = try await kit.getTimeline(limit: 100, cursor: $0)
+            return (output.feed, output.cursor)
         }
     }
 

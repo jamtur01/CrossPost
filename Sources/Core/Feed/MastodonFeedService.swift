@@ -18,16 +18,9 @@ struct MastodonFeedService: FeedService {
 
     func loadFeed(_ kind: FeedKind, includeHistory: Bool,
                   onPage: @Sendable ([FeedPost]) async -> Void) async throws -> [FeedPost] {
-        switch kind {
-        case .home:
-            let posts = try await paged(target: 80, maxPages: includeHistory ? 2 : 1, onPage: { posts in
-                await onPage(posts.map { Self.feedPost(from: $0) })
-            }, {
-                try await client.getTimeline(.home, pageInfo: $0, limit: 40).page
-            })
-            return posts.map { Self.feedPost(from: $0) }
-        case .notifications, .messages:
-            return [] // these load through their own methods, not as posts
+        try await pagedHomeFeed(kind, includeHistory: includeHistory, target: 80, onPage: onPage,
+                                mapPost: Self.feedPost(from:)) {
+            try await client.getTimeline(.home, pageInfo: $0, limit: 40).page
         }
     }
 
