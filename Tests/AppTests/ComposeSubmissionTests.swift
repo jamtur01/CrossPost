@@ -94,7 +94,7 @@ final class ComposeSubmissionTests: XCTestCase {
 
     func testSubmitValidatesAttachmentDataOffMainActor() async {
         let recorder = PosterRecorder()
-        let probe = ComposeValidationProbe(result: nil)
+        let probe = ImageValidationProbe(result: nil)
         let model = model(with: recorder) { probe.validate($0) }
         model.thread[0].text = "hi"
         model.thread[0].attachments = [
@@ -109,7 +109,7 @@ final class ComposeSubmissionTests: XCTestCase {
 
     func testCancelledAttachmentValidationDoesNotPublishOrReportError() async {
         let recorder = PosterRecorder()
-        let probe = ComposeValidationProbe(result: 0, blocks: true)
+        let probe = ImageValidationProbe(result: 0, blocks: true)
         let model = model(with: recorder) { probe.validate($0) }
         model.thread[0].text = "hi"
         model.thread[0].attachments = [Attachment(imageData: Data([0x00]))]
@@ -129,7 +129,7 @@ final class ComposeSubmissionTests: XCTestCase {
 
     func testSubmitWithNoPostableContentSkipsAttachmentValidation() async {
         let recorder = PosterRecorder()
-        let probe = ComposeValidationProbe(result: nil)
+        let probe = ImageValidationProbe(result: nil)
         let model = model(with: recorder) { probe.validate($0) }
 
         await model.submit()
@@ -294,48 +294,5 @@ final class ComposeSubmissionTests: XCTestCase {
 
         XCTAssertEqual(bluesky.postedThreads.count, 1, "an edited published prefix must not be resent")
         XCTAssertNotNil(model.errorMessage)
-    }
-}
-
-private final class ComposeValidationProbe: @unchecked Sendable { // state behind `lock`
-    private let lock = NSLock()
-    private let releaseSemaphore = DispatchSemaphore(value: 0)
-    private let result: Int?
-    private let blocks: Bool
-    private var entered = false
-    private var mainThread = true
-    private var cancelled = false
-
-    init(result: Int?, blocks: Bool = false) {
-        self.result = result
-        self.blocks = blocks
-    }
-
-    var hasEntered: Bool {
-        lock.withLock { entered }
-    }
-
-    var ranOnMainThread: Bool {
-        lock.withLock { mainThread }
-    }
-
-    var observedCancellation: Bool {
-        lock.withLock { cancelled }
-    }
-
-    func validate(_: [[Data]]) -> Int? {
-        lock.withLock {
-            entered = true
-            mainThread = Thread.isMainThread
-        }
-        if blocks {
-            _ = releaseSemaphore.wait(timeout: .now() + 2)
-        }
-        lock.withLock { cancelled = Task.isCancelled }
-        return result
-    }
-
-    func release() {
-        releaseSemaphore.signal()
     }
 }

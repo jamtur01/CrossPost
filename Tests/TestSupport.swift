@@ -107,6 +107,49 @@ final class TestBox<Value>: @unchecked Sendable { // one test touches it at a ti
     }
 }
 
+final class ImageValidationProbe: @unchecked Sendable { // state behind `lock`
+    private let lock = NSLock()
+    private let releaseSemaphore = DispatchSemaphore(value: 0)
+    private let result: Int?
+    private let blocks: Bool
+    private var entered = false
+    private var mainThread = true
+    private var cancelled = false
+
+    init(result: Int?, blocks: Bool = false) {
+        self.result = result
+        self.blocks = blocks
+    }
+
+    var hasEntered: Bool {
+        lock.withLock { entered }
+    }
+
+    var ranOnMainThread: Bool {
+        lock.withLock { mainThread }
+    }
+
+    var observedCancellation: Bool {
+        lock.withLock { cancelled }
+    }
+
+    func validate(_: [[Data]]) -> Int? {
+        lock.withLock {
+            entered = true
+            mainThread = Thread.isMainThread
+        }
+        if blocks {
+            _ = releaseSemaphore.wait(timeout: .now() + 2)
+        }
+        lock.withLock { cancelled = Task.isCancelled }
+        return result
+    }
+
+    func release() {
+        releaseSemaphore.signal()
+    }
+}
+
 extension XCTestCase {
     /// Polls `predicate` on the main actor every millisecond until it holds, failing
     /// the test if it still doesn't after `timeout` seconds.

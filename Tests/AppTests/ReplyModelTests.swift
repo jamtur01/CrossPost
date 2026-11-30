@@ -108,7 +108,7 @@ final class ReplyModelTests: XCTestCase {
 
     func testReplyValidatesAttachmentDataOffMainActor() async {
         let fake = FakeFeedService()
-        let probe = ReplyValidationProbe(result: nil)
+        let probe = ImageValidationProbe(result: nil)
         let post = TestFactory.feedPost(target: .bluesky)
         let model = ReplyModel(
             post: post,
@@ -127,7 +127,7 @@ final class ReplyModelTests: XCTestCase {
 
     func testCancelledReplyValidationDoesNotPostOrReportError() async {
         let fake = FakeFeedService()
-        let probe = ReplyValidationProbe(result: 0, blocks: true)
+        let probe = ImageValidationProbe(result: 0, blocks: true)
         let post = TestFactory.feedPost(target: .bluesky)
         let model = ReplyModel(
             post: post,
@@ -180,7 +180,7 @@ final class ReplyModelTests: XCTestCase {
 
     func testEmptyReplySkipsAttachmentValidation() async {
         let fake = FakeFeedService()
-        let probe = ReplyValidationProbe(result: nil)
+        let probe = ImageValidationProbe(result: nil)
         let post = TestFactory.feedPost(target: .bluesky)
         let model = ReplyModel(
             post: post,
@@ -238,48 +238,5 @@ final class ReplyModelTests: XCTestCase {
 
         XCTAssertFalse(posted)
         XCTAssertTrue(fake.replyVisibilities.isEmpty, "a reentrant send must not post again")
-    }
-}
-
-private final class ReplyValidationProbe: @unchecked Sendable { // state behind `lock`
-    private let lock = NSLock()
-    private let releaseSemaphore = DispatchSemaphore(value: 0)
-    private let result: Int?
-    private let blocks: Bool
-    private var entered = false
-    private var mainThread = true
-    private var cancelled = false
-
-    init(result: Int?, blocks: Bool = false) {
-        self.result = result
-        self.blocks = blocks
-    }
-
-    var hasEntered: Bool {
-        lock.withLock { entered }
-    }
-
-    var ranOnMainThread: Bool {
-        lock.withLock { mainThread }
-    }
-
-    var observedCancellation: Bool {
-        lock.withLock { cancelled }
-    }
-
-    func validate(_: [[Data]]) -> Int? {
-        lock.withLock {
-            entered = true
-            mainThread = Thread.isMainThread
-        }
-        if blocks {
-            _ = releaseSemaphore.wait(timeout: .now() + 2)
-        }
-        lock.withLock { cancelled = Task.isCancelled }
-        return result
-    }
-
-    func release() {
-        releaseSemaphore.signal()
     }
 }
