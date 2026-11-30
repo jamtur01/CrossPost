@@ -263,14 +263,14 @@ struct MastodonFeedService: FeedService {
 
     func likedBy(_ post: FeedPost) async throws -> [Profile] {
         guard case let .mastodon(id) = post.nativeRef else { return [] }
-        return try await paged(target: 200, maxPages: 3) {
+        return try await pagedPeople {
             try await client.getAccountsFavourited(id: id, $0, limit: 80).page
         }.map { Self.profile(from: $0) }
     }
 
     func repostedBy(_ post: FeedPost) async throws -> [Profile] {
         guard case let .mastodon(id) = post.nativeRef else { return [] }
-        return try await paged(target: 200, maxPages: 3) {
+        return try await pagedPeople {
             try await client.getAccountsBoosted(id: id, $0, limit: 80).page
         }.map { Self.profile(from: $0) }
     }
@@ -383,13 +383,13 @@ struct MastodonFeedService: FeedService {
     }
 
     func followers(of id: String) async throws -> [Profile] {
-        try await paged(target: 200, maxPages: 3) {
+        try await pagedPeople {
             try await client.getFollowers(for: id, $0, limit: 80).page
         }.map { Self.profile(from: $0) }
     }
 
     func following(of id: String) async throws -> [Profile] {
-        try await paged(target: 200, maxPages: 3) {
+        try await pagedPeople {
             try await client.getFollowing(for: id, $0, limit: 80).page
         }.map { Self.profile(from: $0) }
     }

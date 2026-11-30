@@ -237,7 +237,7 @@ struct BlueskyFeedService: FeedService {
 
     func likedBy(_ post: FeedPost) async throws -> [Profile] {
         guard case let .bluesky(uri, _, _, _) = post.nativeRef else { return [] }
-        let likes = try await paged(target: 200, maxPages: 3) {
+        let likes = try await pagedPeople {
             let output = try await kit.getLikes(from: uri, limit: 100, cursor: $0)
             return (output.likes, output.cursor)
         }
@@ -246,7 +246,7 @@ struct BlueskyFeedService: FeedService {
 
     func repostedBy(_ post: FeedPost) async throws -> [Profile] {
         guard case let .bluesky(uri, _, _, _) = post.nativeRef else { return [] }
-        let actors = try await paged(target: 200, maxPages: 3) {
+        let actors = try await pagedPeople {
             let output = try await kit.getRepostedBy(uri, limit: 100, cursor: $0)
             return (output.repostedBy, output.cursor)
         }
@@ -330,7 +330,7 @@ struct BlueskyFeedService: FeedService {
     }
 
     func followers(of id: String) async throws -> [Profile] {
-        let actors = try await paged(target: 200, maxPages: 3) {
+        let actors = try await pagedPeople {
             let output = try await kit.getFollowers(by: id, limit: 100, cursor: $0)
             return (output.followers, output.cursor)
         }
@@ -338,7 +338,7 @@ struct BlueskyFeedService: FeedService {
     }
 
     func following(of id: String) async throws -> [Profile] {
-        let actors = try await paged(target: 200, maxPages: 3) {
+        let actors = try await pagedPeople {
             let output = try await kit.getFollows(from: id, limit: 100, cursor: $0)
             return (output.follows, output.cursor)
         }

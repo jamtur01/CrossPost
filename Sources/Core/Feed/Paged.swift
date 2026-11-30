@@ -23,3 +23,10 @@ func paged<Item, Cursor>(
     }
     return collected
 }
+
+/// Traversal budget for likes, reposts, followers, and following lists.
+func pagedPeople<Item, Cursor>(
+    _ fetch: (Cursor?) async throws -> (items: [Item], cursor: Cursor?)
+) async throws -> [Item] {
+    try await paged(target: 200, maxPages: 3, fetch)
+}
