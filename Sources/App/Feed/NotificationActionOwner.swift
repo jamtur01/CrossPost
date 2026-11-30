@@ -4,59 +4,13 @@ import Foundation
 /// that started it.
 @MainActor
 final class NotificationActionOwner {
-    private enum ActionKind: Hashable {
+    enum ActionKind: Hashable {
         case postMutation
         case follow
     }
 
-    private struct Completion<Value> {
-        let onSuccess: @MainActor (Value) -> Void
-        let onFailure: @MainActor (Error) -> Void
-        let onFinish: @MainActor () -> Void
-    }
-
     private var tasks: [ActionKind: Task<Void, Never>] = [:]
     private var generation: UInt = 0
-
-    @discardableResult
-    func startPostMutation(
-        isCurrent: @escaping @MainActor () -> Bool = { true },
-        operation: @escaping @MainActor () async throws -> FeedPost,
-        onSuccess: @escaping @MainActor (FeedPost) -> Void,
-        onFailure: @escaping @MainActor (Error) -> Void,
-        onFinish: @escaping @MainActor () -> Void
-    ) -> Task<Void, Never> {
-        start(
-            .postMutation,
-            isCurrent: isCurrent,
-            operation: operation,
-            completion: Completion(
-                onSuccess: onSuccess,
-                onFailure: onFailure,
-                onFinish: onFinish
-            )
-        )
-    }
-
-    @discardableResult
-    func startFollow(
-        isCurrent: @escaping @MainActor () -> Bool = { true },
-        operation: @escaping @MainActor () async throws -> AccountRelationship,
-        onSuccess: @escaping @MainActor (AccountRelationship) -> Void,
-        onFailure: @escaping @MainActor (Error) -> Void,
-        onFinish: @escaping @MainActor () -> Void
-    ) -> Task<Void, Never> {
-        start(
-            .follow,
-            isCurrent: isCurrent,
-            operation: operation,
-            completion: Completion(
-                onSuccess: onSuccess,
-                onFailure: onFailure,
-                onFinish: onFinish
-            )
-        )
-    }
 
     func invalidate() {
         generation &+= 1
@@ -64,11 +18,14 @@ final class NotificationActionOwner {
         tasks.removeAll()
     }
 
-    private func start<Value>(
+    @discardableResult
+    func start<Value>(
         _ kind: ActionKind,
-        isCurrent: @escaping @MainActor () -> Bool,
+        isCurrent: @escaping @MainActor () -> Bool = { true },
         operation: @escaping @MainActor () async throws -> Value,
-        completion: Completion<Value>
+        onSuccess: @escaping @MainActor (Value) -> Void,
+        onFailure: @escaping @MainActor (Error) -> Void,
+        onFinish: @escaping @MainActor () -> Void
     ) -> Task<Void, Never> {
         if let task = tasks[kind] {
             return task
@@ -88,7 +45,7 @@ final class NotificationActionOwner {
             guard let self, generation == startedGeneration else { return }
             guard !Task.isCancelled else {
                 tasks[kind] = nil
-                completion.onFinish()
+                onFinish()
                 return
             }
             guard isCurrent() else {
@@ -97,21 +54,21 @@ final class NotificationActionOwner {
             }
             if case let .failure(error) = result, error is CancellationError {
                 tasks[kind] = nil
-                completion.onFinish()
+                onFinish()
                 return
             }
             switch result {
             case let .success(value):
-                completion.onSuccess(value)
+                onSuccess(value)
             case let .failure(error):
-                completion.onFailure(error)
+                onFailure(error)
             }
             guard generation == startedGeneration, isCurrent() else {
                 tasks[kind] = nil
                 return
             }
             tasks[kind] = nil
-            completion.onFinish()
+            onFinish()
         }
         tasks[kind] = task
         return task

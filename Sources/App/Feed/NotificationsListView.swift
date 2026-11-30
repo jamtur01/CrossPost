@@ -273,7 +273,8 @@ private struct NotificationRow: View {
         change(&optimistic)
         post = optimistic
         let generation = model.mutationGeneration
-        actionOwner.startPostMutation(
+        actionOwner.start(
+            .postMutation,
             isCurrent: { model.mutationGeneration == generation },
             operation: { [optimistic] in try await remote(optimistic, generation) },
             onSuccess: {
@@ -293,7 +294,8 @@ private struct NotificationRow: View {
         isFollowInFlight = true
         let actorID = notification.actorID
         let generation = model.mutationGeneration
-        actionOwner.startFollow(
+        actionOwner.start(
+            .follow,
             isCurrent: { model.mutationGeneration == generation },
             operation: {
                 try await model.remoteFollow(actorID: actorID, generation: generation)

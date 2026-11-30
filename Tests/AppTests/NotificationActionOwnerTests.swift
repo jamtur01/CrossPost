@@ -11,7 +11,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         var didFinish = false
         var observedCancellation = false
 
-        let task = owner.startPostMutation(
+        let task = owner.start(
+            .postMutation,
             operation: {
                 await gate.wait()
                 observedCancellation = Task.isCancelled
@@ -43,7 +44,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         var renderedPost = likedPost(id: "original")
         var observedCancellation = false
 
-        let task = owner.startPostMutation(
+        let task = owner.start(
+            .postMutation,
             operation: {
                 await gate.wait()
                 observedCancellation = Task.isCancelled
@@ -72,7 +74,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         var didFinish = false
         var observedCancellation = false
 
-        let task = owner.startFollow(
+        let task = owner.start(
+            .follow,
             operation: {
                 await gate.wait()
                 observedCancellation = Task.isCancelled
@@ -100,7 +103,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         var relationship = AccountRelationship()
         var observedCancellation = false
 
-        let task = owner.startFollow(
+        let task = owner.start(
+            .follow,
             operation: {
                 await gate.wait()
                 observedCancellation = Task.isCancelled
@@ -127,7 +131,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         var errorMessage: String?
         var didFinish = false
 
-        let task = owner.startPostMutation(
+        let task = owner.start(
+            .postMutation,
             operation: {
                 await gate.wait()
                 throw TestFailure.expected
@@ -155,7 +160,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         var relationship = AccountRelationship()
         var didFinish = false
 
-        let task = owner.startFollow(
+        let task = owner.start(
+            .follow,
             operation: {
                 await gate.wait()
                 return AccountRelationship(isFollowing: true)
@@ -178,7 +184,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         let gate = TestGate()
         var finishCount = 0
 
-        let cancelled = owner.startFollow(
+        let cancelled = owner.start(
+            .follow,
             operation: {
                 await gate.wait()
                 return AccountRelationship(isFollowing: true)
@@ -194,7 +201,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         await cancelled.value
 
         var replacementStarted = false
-        let replacement = owner.startFollow(
+        let replacement = owner.start(
+            .follow,
             operation: {
                 replacementStarted = true
                 return AccountRelationship(isFollowing: true)
@@ -217,7 +225,8 @@ final class NotificationActionOwnerTests: XCTestCase {
         var failureCount = 0
         var finishCount = 0
 
-        let stale = owner.startPostMutation(
+        let stale = owner.start(
+            .postMutation,
             isCurrent: { isCurrent.value },
             operation: {
                 await gate.wait()
