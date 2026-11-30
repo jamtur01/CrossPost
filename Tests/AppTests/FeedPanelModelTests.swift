@@ -202,37 +202,26 @@ final class FeedPanelModelTests: FeedPanelTestCase {
     }
 
     func testCredentialRestartInvalidatesOldMutationResults() async {
-        let fake = FakeFeedService()
-        let model = makeModel(fake)
-        let gate = TestGate()
-        let post = TestFactory.feedPost(target: .mastodon, id: "same")
-        var replacement = post
-        replacement.isBookmarked = true
-        fake.feed = [replacement]
-        model.posts = [post]
-        var remoteReturned = false
-
-        model.mutate(post, optimistic: { $0.isLiked = true }, action: { _, _ in
-            await gate.wait()
-            remoteReturned = true
-            throw FakeFeedService.FakeError.boom
-        })
-        await waitUntil { gate.arrivals == 1 }
-
-        model.start()
-        await waitUntil { model.posts == [replacement] }
-        XCTAssertTrue(model.inFlight.isEmpty)
-
-        gate.open()
-        await waitUntil { remoteReturned }
-        XCTAssertEqual(model.posts, [replacement])
-        XCTAssertNil(model.actionError)
-        model.stop()
+        await assertStaleMutationIsDiscarded { model in
+            model.start()
+        }
     }
 
     func testFeedSwitchInvalidatesOldMutationResults() async {
+        await assertStaleMutationIsDiscarded { model in
+            model.switchTo(.notifications)
+            model.switchTo(.home)
+        }
+    }
+
+    private func assertStaleMutationIsDiscarded(
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        after transition: (FeedPanelModel) -> Void
+    ) async {
         let fake = FakeFeedService()
         let model = makeModel(fake)
+        defer { model.stop() }
         let gate = TestGate()
         let post = TestFactory.feedPost(target: .mastodon, id: "same")
         var replacement = post
@@ -246,16 +235,15 @@ final class FeedPanelModelTests: FeedPanelTestCase {
             remoteReturned = true
             throw FakeFeedService.FakeError.boom
         })
-        await waitUntil { gate.arrivals == 1 }
+        await waitUntil({ gate.arrivals == 1 }, file: file, line: line)
 
-        model.switchTo(.notifications)
-        model.switchTo(.home)
-        await waitUntil { model.posts == [replacement] }
+        transition(model)
+        await waitUntil({ model.posts == [replacement] }, file: file, line: line)
+        XCTAssertTrue(model.inFlight.isEmpty, file: file, line: line)
 
         gate.open()
-        await waitUntil { remoteReturned }
-        XCTAssertEqual(model.posts, [replacement])
-        XCTAssertNil(model.actionError)
-        model.stop()
+        await waitUntil({ remoteReturned }, file: file, line: line)
+        XCTAssertEqual(model.posts, [replacement], file: file, line: line)
+        XCTAssertNil(model.actionError, file: file, line: line)
     }
 }
