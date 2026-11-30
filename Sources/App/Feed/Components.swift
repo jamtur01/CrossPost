@@ -163,14 +163,6 @@ extension EnvironmentValues {
 struct RelativeTimestampFormat {
     static let current = RelativeTimestampFormat(locale: .autoupdatingCurrent, calendar: .autoupdatingCurrent)
 
-    private enum Age {
-        case now
-        case minutes(Int)
-        case hours(Int)
-        case days(Int)
-        case older
-    }
-
     let locale: Locale
     let calendar: Calendar
     /// Named style, used only for "now".
@@ -196,25 +188,24 @@ struct RelativeTimestampFormat {
         return formatter
     }
 
-    /// The visible label: "now", "5m", "13h", "3d", "Oct 12", or "Oct 12, 2025".
-    func compact(_ date: Date, relativeTo now: Date) -> String {
-        switch Self.age(of: date, relativeTo: now) {
-        case .now: nowFormatter.localizedString(from: DateComponents(second: 0))
-        case let .minutes(count): units(count * 60, .minutes)
-        case let .hours(count): units(count * 3600, .hours)
-        case let .days(count): units(count * 86400, .days)
-        case .older: shortDate(date, relativeTo: now)
-        }
-    }
-
-    /// The accessibility label: "now", "13 hours ago", "1 day ago", or the long date.
-    func spoken(_ date: Date, relativeTo now: Date) -> String {
-        switch Self.age(of: date, relativeTo: now) {
-        case .now: nowFormatter.localizedString(from: DateComponents(second: 0))
-        case let .minutes(count): spokenFormatter.localizedString(from: DateComponents(minute: -count))
-        case let .hours(count): spokenFormatter.localizedString(from: DateComponents(hour: -count))
-        case let .days(count): spokenFormatter.localizedString(from: DateComponents(day: -count))
-        case .older: date.formatted(dateStyle.year().month(.wide).day())
+    /// The compact and accessibility labels for the same elapsed interval.
+    func labels(_ date: Date, relativeTo now: Date) -> (compact: String, spoken: String) {
+        let seconds = Int(now.timeIntervalSince(date))
+        switch seconds {
+        case ..<60:
+            let label = nowFormatter.localizedString(from: DateComponents(second: 0))
+            return (label, label)
+        case ..<3600:
+            let count = seconds / 60
+            return elapsedLabels(count * 60, unit: .minutes, spoken: DateComponents(minute: -count))
+        case ..<86400:
+            let count = seconds / 3600
+            return elapsedLabels(count * 3600, unit: .hours, spoken: DateComponents(hour: -count))
+        case ..<(7 * 86400):
+            let count = seconds / 86400
+            return elapsedLabels(count * 86400, unit: .days, spoken: DateComponents(day: -count))
+        default:
+            return (shortDate(date, relativeTo: now), date.formatted(dateStyle.year().month(.wide).day()))
         }
     }
 
@@ -229,27 +220,19 @@ struct RelativeTimestampFormat {
         Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
     }
 
-    private func units(_ seconds: Int, _ unit: Duration.UnitsFormatStyle.Unit) -> String {
-        Duration.seconds(seconds).formatted(
+    private func elapsedLabels(
+        _ seconds: Int, unit: Duration.UnitsFormatStyle.Unit, spoken: DateComponents
+    ) -> (compact: String, spoken: String) {
+        let compact = Duration.seconds(seconds).formatted(
             .units(allowed: [unit], width: .narrow, fractionalPart: .hide(rounded: .down)).locale(locale)
         )
+        return (compact, spokenFormatter.localizedString(from: spoken))
     }
 
     private func shortDate(_ date: Date, relativeTo now: Date) -> String {
         let sameYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
         let style = dateStyle.month(.abbreviated).day()
         return date.formatted(sameYear ? style : style.year())
-    }
-
-    private static func age(of date: Date, relativeTo now: Date) -> Age {
-        let seconds = Int(now.timeIntervalSince(date))
-        switch seconds {
-        case ..<60: return .now
-        case ..<3600: return .minutes(seconds / 60)
-        case ..<86400: return .hours(seconds / 3600)
-        case ..<(7 * 86400): return .days(seconds / 86400)
-        default: return .older
-        }
     }
 }
 
@@ -260,10 +243,11 @@ private struct RelativeTimestampView: View {
 
     var body: some View {
         let format = RelativeTimestampFormat.current
-        Text(format.compact(date, relativeTo: now))
+        let labels = format.labels(date, relativeTo: now)
+        Text(labels.compact)
             .font(font).foregroundStyle(.secondary).fixedSize()
             .help(format.full(date))
-            .accessibilityLabel(format.spoken(date, relativeTo: now))
+            .accessibilityLabel(labels.spoken)
     }
 }
 

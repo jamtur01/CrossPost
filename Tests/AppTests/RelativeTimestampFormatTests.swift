@@ -13,7 +13,7 @@ final class RelativeTimestampFormatTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_793_534_400)
 
     private func compact(ago seconds: TimeInterval) -> String {
-        format.compact(now.addingTimeInterval(-seconds), relativeTo: now)
+        format.labels(now.addingTimeInterval(-seconds), relativeTo: now).compact
     }
 
     func testCompactBucketsAtEachBoundary() {
@@ -37,15 +37,16 @@ final class RelativeTimestampFormatTests: XCTestCase {
     func testOlderDatesShowTheYearOnlyOutsideTheCurrentYear() {
         let january = Date(timeIntervalSince1970: 1_767_268_800) // 2026-01-01 12:00 UTC
         let lastYear = Date(timeIntervalSince1970: 1_767_182_400) // 2025-12-31 12:00 UTC
-        XCTAssertEqual(format.compact(january, relativeTo: now), "Jan 1")
-        XCTAssertEqual(format.compact(lastYear, relativeTo: now), "Dec 31, 2025")
+        XCTAssertEqual(format.labels(january, relativeTo: now).compact, "Jan 1")
+        XCTAssertEqual(format.labels(lastYear, relativeTo: now).compact, "Dec 31, 2025")
     }
 
     func testSpokenLabelUsesFullWords() {
-        XCTAssertEqual(format.spoken(now.addingTimeInterval(-30), relativeTo: now), "now")
-        XCTAssertEqual(format.spoken(now.addingTimeInterval(-13 * 3600), relativeTo: now), "13 hours ago")
-        XCTAssertEqual(format.spoken(now.addingTimeInterval(-3 * 86400), relativeTo: now), "3 days ago")
-        XCTAssertEqual(format.spoken(now.addingTimeInterval(-8 * 86400), relativeTo: now), "October 24, 2026")
+        XCTAssertEqual(format.labels(now.addingTimeInterval(-30), relativeTo: now).spoken, "now")
+        XCTAssertEqual(format.labels(now.addingTimeInterval(-60), relativeTo: now).spoken, "1 minute ago")
+        XCTAssertEqual(format.labels(now.addingTimeInterval(-13 * 3600), relativeTo: now).spoken, "13 hours ago")
+        XCTAssertEqual(format.labels(now.addingTimeInterval(-3 * 86400), relativeTo: now).spoken, "3 days ago")
+        XCTAssertEqual(format.labels(now.addingTimeInterval(-8 * 86400), relativeTo: now).spoken, "October 24, 2026")
     }
 
     /// A day-old interval can span two calendar days, so the spoken label states the
@@ -53,8 +54,9 @@ final class RelativeTimestampFormatTests: XCTestCase {
     func testSpokenDaysCountElapsedTimeAcrossMidnight() {
         let wednesdayOneAM = Date(timeIntervalSince1970: 1_793_754_000) // 2026-11-04 01:00 UTC
         let mondayElevenPM = wednesdayOneAM.addingTimeInterval(-26 * 3600) // 2026-11-02 23:00 UTC
-        XCTAssertEqual(format.compact(mondayElevenPM, relativeTo: wednesdayOneAM), "1d")
-        XCTAssertEqual(format.spoken(mondayElevenPM, relativeTo: wednesdayOneAM), "1 day ago")
-        XCTAssertEqual(format.spoken(now.addingTimeInterval(-86400), relativeTo: now), "1 day ago")
+        let labels = format.labels(mondayElevenPM, relativeTo: wednesdayOneAM)
+        XCTAssertEqual(labels.compact, "1d")
+        XCTAssertEqual(labels.spoken, "1 day ago")
+        XCTAssertEqual(format.labels(now.addingTimeInterval(-86400), relativeTo: now).spoken, "1 day ago")
     }
 }
