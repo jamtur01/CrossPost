@@ -1,5 +1,11 @@
 import SwiftUI
 
+private struct PostMutationStart {
+    let index: Int
+    let generation: UInt
+    let remoteGeneration: UInt
+}
+
 /// The one optimistic-mutation engine shared by every post collection — the feed
 /// timeline (`FeedPanelModel`) and the route lists (`PostList`). A conformer owns
 /// its rows, in-flight ids, task handles, and lifecycle generation. The engine
@@ -111,22 +117,19 @@ extension OptimisticPostHost {
     /// Optimistically remove a row, deleting it on the server and re-inserting it
     /// next to its old neighbors (with an error banner) if the delete fails.
     func delete(_ post: FeedPost) {
-        guard !inFlight.contains(post.id),
-              let index = posts.firstIndex(where: { $0.id == post.id }) else { return }
-        inFlight.insert(post.id)
-        let generation = mutationGeneration
-        let remoteGeneration = remoteMutationGeneration
+        guard let mutation = beginMutation(for: post.id) else { return }
+        let index = mutation.index
         let previousID = index > 0 ? posts[index - 1].id : nil
         let removed = posts.remove(at: index)
         let nextID = index < posts.count ? posts[index].id : nil
         mutationTasks[post.id] = Task {
             do {
-                try await remoteDelete(post, generation: remoteGeneration)
-                if mutationGeneration == generation {
+                try await remoteDelete(post, generation: mutation.remoteGeneration)
+                if mutationGeneration == mutation.generation {
                     posts.removeAll { $0.nativeRef == post.nativeRef } // boosts of it
                 }
             } catch is CancellationError {
-                guard mutationGeneration == generation else { return }
+                guard mutationGeneration == mutation.generation else { return }
                 restoreDeletedPost(
                     removed,
                     at: index,
@@ -134,7 +137,7 @@ extension OptimisticPostHost {
                     nextID: nextID
                 )
             } catch {
-                guard mutationGeneration == generation else { return }
+                guard mutationGeneration == mutation.generation else { return }
                 restoreDeletedPost(
                     removed,
                     at: index,
@@ -143,7 +146,7 @@ extension OptimisticPostHost {
                 )
                 reportError(error.userMessage)
             }
-            finishMutation(post.id, generation: generation)
+            finishMutation(post.id, generation: mutation.generation)
         }
     }
 
@@ -165,32 +168,29 @@ extension OptimisticPostHost {
         optimistic: (inout FeedPost) -> Void,
         action: @escaping (FeedPost, UInt) async throws -> FeedPost
     ) {
-        guard !inFlight.contains(post.id),
-              let index = posts.firstIndex(where: { $0.id == post.id }) else { return }
-        inFlight.insert(post.id)
-        let generation = mutationGeneration
-        let remoteGeneration = remoteMutationGeneration
+        guard let mutation = beginMutation(for: post.id) else { return }
+        let index = mutation.index
         let original = posts[index]
         var optimisticPost = original
         optimistic(&optimisticPost)
         posts[index] = optimisticPost
         mutationTasks[post.id] = Task {
             do {
-                let updated = try await action(optimisticPost, remoteGeneration)
-                guard mutationGeneration == generation else { return }
+                let updated = try await action(optimisticPost, mutation.remoteGeneration)
+                guard mutationGeneration == mutation.generation else { return }
                 if let index = posts.firstIndex(where: { $0.id == post.id }),
                    posts[index] == optimisticPost {
                     posts[index] = updated
                 }
             } catch is CancellationError {
-                guard mutationGeneration == generation else { return }
+                guard mutationGeneration == mutation.generation else { return }
                 restoreMutation(original, ifCurrent: optimisticPost)
             } catch {
-                guard mutationGeneration == generation else { return }
+                guard mutationGeneration == mutation.generation else { return }
                 restoreMutation(original, ifCurrent: optimisticPost)
                 reportError(error.userMessage)
             }
-            finishMutation(post.id, generation: generation)
+            finishMutation(post.id, generation: mutation.generation)
         }
     }
 
@@ -201,6 +201,17 @@ extension OptimisticPostHost {
         mutationTasks.values.forEach { $0.cancel() }
         mutationTasks.removeAll()
         inFlight.removeAll()
+    }
+
+    private func beginMutation(for postID: String) -> PostMutationStart? {
+        guard !inFlight.contains(postID),
+              let index = posts.firstIndex(where: { $0.id == postID }) else { return nil }
+        inFlight.insert(postID)
+        return PostMutationStart(
+            index: index,
+            generation: mutationGeneration,
+            remoteGeneration: remoteMutationGeneration
+        )
     }
 
     private func restoreMutation(_ original: FeedPost, ifCurrent optimisticPost: FeedPost) {
