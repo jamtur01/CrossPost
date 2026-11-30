@@ -197,7 +197,12 @@ xcodebuild test -project CrossPost.xcodeproj -scheme CrossPost -destination 'pla
 
 **CI** (`.github/workflows/ci.yml`, which calls `test.yml`) lints, builds, and runs
 the tests on every push to `main` and on pull requests. PMD checks Swift duplication
-before the macOS build, with a 50-token minimum for sources and scripts and 100 for tests.
+before the macOS build, with a 35-token minimum for sources and scripts and 70 for tests.
+CI rejects new clone groups or extra copies of existing groups using the checked-in
+baseline in `scripts/swift-duplication-baseline.json`. After removing copies, run
+the workflow's PMD scans locally. Pass both reports to
+`python3 scripts/check-swift-duplication.py --print-baseline` and save the output
+to the baseline file.
 
 **Releases** (`.github/workflows/release.yml`) trigger on `v*` tags: they build an
 Apple Silicon Release bundle, stamp its version from the tag, **code-sign it with a

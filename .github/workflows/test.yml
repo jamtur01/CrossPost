@@ -32,11 +32,14 @@ jobs:
           unzip -q "$archive"
           echo "$RUNNER_TEMP/pmd-bin-${PMD_VERSION}/bin" >> "$GITHUB_PATH"
 
-      - name: Check Swift sources and scripts
-        run: pmd cpd --language swift --no-skip-blocks --minimum-tokens 50 --dir Sources,scripts
-
-      - name: Check Swift tests
-        run: pmd cpd --language swift --no-skip-blocks --minimum-tokens 100 --dir Tests
+      - name: Reject new or expanded Swift clone groups
+        run: |
+          set -euo pipefail
+          pmd cpd --language swift --no-skip-blocks --minimum-tokens 35 --dir Sources,scripts \
+            --format xml --no-fail-on-violation --report-file "$RUNNER_TEMP/pmd-sources.xml"
+          pmd cpd --language swift --no-skip-blocks --minimum-tokens 70 --dir Tests \
+            --format xml --no-fail-on-violation --report-file "$RUNNER_TEMP/pmd-tests.xml"
+          python3 scripts/check-swift-duplication.py "$RUNNER_TEMP/pmd-sources.xml" "$RUNNER_TEMP/pmd-tests.xml"
 
   build-test:
     needs: duplication
