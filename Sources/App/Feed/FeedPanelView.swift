@@ -119,108 +119,59 @@ struct FeedPanelView: View {
     // MARK: Headers
 
     private var platformHeader: some View {
-        HStack(spacing: 4) {
-            feedTitleMenu
-                .frame(maxWidth: .infinity, alignment: .leading)
-            notificationButton
-            if model.isLoading {
-                ProgressView().controlSize(.small).scaleEffect(0.8)
-                    .frame(width: 14, height: 14)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 4) {
+                networkTitle
+                Spacer(minLength: 0)
+                if model.isLoading {
+                    ProgressView().controlSize(.small).scaleEffect(0.8)
+                        .frame(width: 14, height: 14)
+                }
+                if model.kind == .messages {
+                    headerIcon("square.and.pencil", help: "New Message") {
+                        composingMessage = true
+                    }
+                }
+                headerIcon("magnifyingglass", help: "Search") {
+                    pushRoute(.search)
+                }
+                overflowMenu
             }
-            if model.kind == .messages {
-                headerIcon("square.and.pencil", help: "New Message") {
-                    composingMessage = true
+            HStack(spacing: 4) {
+                feedViewButton(.home, symbol: "house") {
+                    Text(FeedKind.home.title)
+                }
+                feedViewButton(.notifications, symbol: "bell") {
+                    UnreadBadge(count: model.unreadCount)
+                }
+                feedViewButton(.messages, symbol: "bubble.left") {
+                    EmptyView()
                 }
             }
-            headerIcon("magnifyingglass", help: "Search") {
-                pushRoute(.search)
-            }
-            overflowMenu
         }
         .padding(.horizontal, Theme.headerPaddingH)
-        .frame(height: 52)
+        .frame(height: 66)
         .barSurface()
     }
 
-    /// The network leads in the column title so the two columns read apart at a
-    /// glance; the current feed sits beneath it as a menu.
-    private var feedTitleMenu: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            networkTitle
-            feedKindMenu
-        }
-    }
-
-    private var feedKindMenu: some View {
-        columnSubtitleMenu(model.kind.title) {
-            ForEach(FeedKind.allCases) { kind in
-                Button {
-                    model.switchTo(kind)
-                } label: {
-                    if kind == model.kind {
-                        Label(feedMenuTitle(for: kind), systemImage: "checkmark")
-                    } else {
-                        Text(feedMenuTitle(for: kind))
-                    }
-                }
-                .accessibilityLabel(feedMenuAccessibilityLabel(for: kind))
-                .accessibilityAddTraits(kind == model.kind ? .isSelected : [])
-            }
-        }
-        .accessibilityLabel(feedTitleAccessibilityLabel)
-        .accessibilityHint("Choose a feed")
-        .help("Switch feed")
-    }
-
-    private var notificationButton: some View {
-        Button {
-            model.switchTo(.notifications)
+    private func feedViewButton(
+        _ kind: FeedKind,
+        symbol: String,
+        @ViewBuilder detail: () -> some View
+    ) -> some View {
+        let selected = model.kind == kind
+        let title = kind == .notifications && model.unreadCount > 0
+            ? "\(kind.title), \(model.unreadCount) unread"
+            : kind.title
+        return columnViewButton(title, selected: selected, accent: accent) {
+            model.switchTo(kind)
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: model.kind == .notifications ? "bell.fill" : "bell")
-                    .font(.system(size: 12, weight: .medium))
-                if model.unreadCount > 0 {
-                    UnreadBadge(count: model.unreadCount)
-                }
+                Image(systemName: selected ? "\(symbol).fill" : symbol)
+                detail()
             }
-            .foregroundStyle(model.kind == .notifications ? accent : .secondary)
-            .frame(minWidth: 28, minHeight: 28)
-            .contentShape(Rectangle())
+            .accessibilityHidden(true)
         }
-        .buttonStyle(.borderless)
-        .fixedSize()
-        .accessibilityLabel("Notifications")
-        .accessibilityValue(
-            model.unreadCount > 0
-                ? "\(model.unreadCount) unread"
-                : "No unread notifications"
-        )
-        .accessibilityAddTraits(model.kind == .notifications ? .isSelected : [])
-        .help(
-            model.unreadCount > 0
-                ? "Notifications (\(model.unreadCount) unread)"
-                : "Notifications"
-        )
-    }
-
-    private var feedTitleAccessibilityLabel: String {
-        let currentFeed = "\(model.target.displayName), current feed: \(model.kind.title)"
-        guard model.unreadCount > 0 else { return currentFeed }
-        return "\(currentFeed), \(model.unreadCount) unread notifications"
-    }
-
-    private func feedMenuTitle(for kind: FeedKind) -> String {
-        if kind == .notifications, model.unreadCount > 0 {
-            return "\(kind.title) (\(model.unreadCount))"
-        }
-        return kind.title
-    }
-
-    private func feedMenuAccessibilityLabel(for kind: FeedKind) -> String {
-        if kind == .notifications, model.unreadCount > 0 {
-            return "\(kind.title), \(model.unreadCount) unread"
-        }
-        return kind.title
     }
 
     private var overflowMenu: some View {

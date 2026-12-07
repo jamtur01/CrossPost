@@ -300,23 +300,31 @@ extension View {
     }
 }
 
-/// Keep the menu secondary and aligned with the column title above it.
 @MainActor
-func columnSubtitleMenu(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-    Menu(content: content) {
-        HStack(spacing: 3) {
-            Text(title).lineLimit(1)
-            Image(systemName: "chevron.down")
-                .font(.system(size: 9, weight: .semibold))
-        }
-        .font(Theme.columnSubtitle)
-        .foregroundStyle(.secondary)
-        .contentShape(Rectangle())
+func columnViewButton(
+    _ title: String,
+    selected: Bool,
+    accent: Color,
+    action: @escaping () -> Void,
+    @ViewBuilder label: () -> some View
+) -> some View {
+    Button(action: action) {
+        label()
+            .font(.system(size: 12, weight: selected ? .semibold : .medium))
+            .foregroundStyle(selected ? accent : Color.secondary)
+            .padding(.horizontal, 7)
+            .frame(minWidth: 32, minHeight: 26)
+            .background(
+                selected ? accent.opacity(0.10) : Theme.hoverFill,
+                in: RoundedRectangle(cornerRadius: 6)
+            )
+            .contentShape(Rectangle())
     }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
-    .menuIndicator(.hidden)
+    .buttonStyle(.borderless)
     .fixedSize()
+    .accessibilityLabel(title)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .help(title)
 }
 
 /// The ellipsis menu in a column header, with the same hit target as its buttons.

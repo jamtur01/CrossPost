@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Switch feed views and composer previews directly from compact header buttons.
+
 ## [0.6.2] - 2026-11-30
 
 ### Changed

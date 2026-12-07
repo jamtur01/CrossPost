@@ -27,7 +27,7 @@ struct ComposeColumnView: View {
         VStack(spacing: 0) {
             header(model)
                 .padding(.horizontal, Theme.headerPaddingH)
-                .frame(height: 52)
+                .frame(height: 66)
                 .barSurface()
 
             ScrollView {
@@ -79,38 +79,32 @@ struct ComposeColumnView: View {
         }
     }
 
-    /// The title, with what the cards show (the draft, or one network's final text)
-    /// beneath it as a menu, the same way the feed columns show their feed.
     private func header(_ model: ComposeModel) -> some View {
-        HStack(spacing: 7) {
-            VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
                 Text("New Post").font(Theme.columnTitle).lineLimit(1)
-                previewMenu(model)
+                Spacer()
+                draftMenu(model)
             }
-            Spacer(minLength: 8)
-            draftMenu(model)
-        }
-    }
-
-    /// Edit, or a selected network's final text. Disabled until a network is selected.
-    private func previewMenu(_ model: ComposeModel) -> some View {
-        @Bindable var model = model
-        let targets = PostTarget.allCases.filter { model.selectedTargets.contains($0) }
-        let title = model.previewTarget.map { "Previewing \($0.displayName)" } ?? "Editing"
-        return columnSubtitleMenu(title) {
-            Picker("Show", selection: $model.previewTarget) {
-                Text("Edit Draft").tag(PostTarget?.none)
-                ForEach(targets) { target in
-                    Text("Preview for \(target.displayName)").tag(PostTarget?.some(target))
+            HStack(spacing: 4) {
+                columnViewButton("Edit Draft", selected: model.previewTarget == nil, accent: .accentColor) {
+                    model.previewTarget = nil
+                } label: {
+                    Label("Edit", systemImage: "square.and.pencil")
+                }
+                ForEach(PostTarget.allCases.filter { model.selectedTargets.contains($0) }) { target in
+                    columnViewButton(
+                        "Preview for \(target.displayName)",
+                        selected: model.previewTarget == target,
+                        accent: target.accent
+                    ) {
+                        model.previewTarget = target
+                    } label: {
+                        Label(target.displayName, systemImage: target.glyph)
+                    }
                 }
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
         }
-        .disabled(targets.isEmpty)
-        .accessibilityLabel("Showing: \(title)")
-        .accessibilityHint("Choose the draft or the text a network will receive")
-        .help("Show the text each network will receive")
     }
 
     /// Draft actions, in the same overflow style as the feed column headers so the
