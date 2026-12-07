@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-07
+
 ### Changed
 
-- Switch feed views and composer previews directly from compact header buttons.
+- Switch between Home, Notifications, and Messages with compact buttons at the
+  top of each feed. The bell keeps its unread count.
+- Switch between editing a draft and previewing it for each selected network
+  directly from the composer header.
 
 ## [0.6.2] - 2026-11-30
 
@@ -815,6 +820,7 @@ Initial release.
 - Keychain-backed credential storage.
 - Signed and notarized Developer ID release builds produced by CI.
 
+[0.6.3]: https://github.com/jamtur01/CrossPost/releases/tag/v0.6.3
 [0.6.2]: https://github.com/jamtur01/CrossPost/releases/tag/v0.6.2
 [0.6.1]: https://github.com/jamtur01/CrossPost/releases/tag/v0.6.1
 [0.6.0]: https://github.com/jamtur01/CrossPost/releases/tag/v0.6.0
